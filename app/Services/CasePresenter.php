@@ -96,6 +96,8 @@ class CasePresenter
                 return [
                     'number' => $number,
                     'key' => $definition['key'],
+                    // etapa com pré-preenchimento por IA a partir de um documento
+                    'autofill' => in_array($definition['key'], config('visaone.document_ai.steps', []), true),
                     'title' => $definition['title'],
                     'description' => $definition['description'] ?? null,
                     'fields' => $definition['fields'],

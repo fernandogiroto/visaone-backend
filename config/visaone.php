@@ -20,4 +20,13 @@ return [
      */
     'new_user_password' => env('NEW_USER_PASSWORD', '12345678'),
 
+    /*
+     | Análise de documento com IA (Claude) para pré-preencher o formulário de uma etapa.
+     | Por enquanto só na etapa "Dados pessoais". Precisa de ANTHROPIC_API_KEY no .env.
+     */
+    'document_ai' => [
+        'model' => env('DOCUMENT_AI_MODEL', 'claude-opus-5-5'),
+        'steps' => ['dados_pessoais'],
+    ],
+
 ];

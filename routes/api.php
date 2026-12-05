@@ -44,6 +44,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('client/cases', [ClientCaseController::class, 'index']);
         Route::post('client/cases', [ClientCaseController::class, 'store']);
         Route::post('cases/{case}/steps/{number}/submit', [CaseStepController::class, 'submit'])->whereNumber('number');
+        // IA: lê um documento e devolve os campos da etapa para pré-preencher (não grava nada)
+        Route::post('cases/{case}/steps/{number}/autofill', [CaseStepController::class, 'autofill'])
+            ->whereNumber('number')
+            ->middleware('throttle:10,1');
     });
 
     // Agente

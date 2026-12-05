@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ImmigrationCase;
 use App\Services\CasePresenter;
+use App\Services\DocumentAutofillException;
+use App\Services\DocumentAutofill;
 use App\Services\CaseWorkflow;
 use App\Services\ProcessCatalog;
 use Illuminate\Http\JsonResponse;
@@ -93,6 +95,41 @@ class CaseStepController extends Controller
         return response()->json([
             'message' => $data['decision'] === 'approve' ? 'Etapa aprovada.' : 'Etapa recusada. O cliente foi notificado.',
             ...$presenter->full($case->fresh()),
+        ]);
+    }
+
+    /**
+     * IA: lê um documento (PDF/JPG/PNG) e devolve os valores dos campos da etapa
+     * para pré-preencher o formulário. Não grava nada: o cliente confere e envia.
+     */
+    public function autofill(Request $request, ImmigrationCase $case, int $number, ProcessCatalog $catalog, DocumentAutofill $autofill): JsonResponse
+    {
+        abort_unless($case->user_id === $request->user()->id, 403, 'Este processo não pertence a você.');
+
+        $step = $catalog->step($case->visa_type, $number);
+        abort_if($step === null, 404, 'Etapa inexistente.');
+        abort_unless(
+            in_array($step['key'] ?? null, config('visaone.document_ai.steps', []), true),
+            422,
+            'Esta etapa não tem preenchimento automático.',
+        );
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+        ]);
+
+        try {
+            $fields = $autofill->extract($step, $request->file('file'));
+        } catch (DocumentAutofillException $e) {
+            return response()->json(['message' => $e->getMessage()], $e->getCode() ?: 422);
+        }
+
+        return response()->json([
+            'fields' => (object) $fields,
+            'filled' => count($fields),
+            'message' => count($fields)
+                ? 'Campos preenchidos a partir do documento. Confira antes de enviar.'
+                : 'Não encontramos dados deste formulário no documento.',
         ]);
     }
 }
