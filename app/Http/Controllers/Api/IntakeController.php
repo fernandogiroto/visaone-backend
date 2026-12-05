@@ -69,7 +69,8 @@ class IntakeController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
         ]);
 
-        $temporaryPassword = Str::password(12);
+        // senha inicial: fixa se configurada (config/visaone.php), senão aleatória
+        $temporaryPassword = (string) config('visaone.new_user_password') ?: Str::password(12);
 
         $user = DB::transaction(function () use ($case, $data, $temporaryPassword, $workflow, $catalog) {
             $user = User::create([
@@ -89,7 +90,7 @@ class IntakeController extends Controller
             ]);
 
             $workflow->ensureSteps($case->refresh());
-            $workflow->offerToRandomAgent($case->refresh());
+            $workflow->offerToAgent($case->refresh());
 
             return $user;
         });

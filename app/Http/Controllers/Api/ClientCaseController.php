@@ -68,7 +68,7 @@ class ClientCaseController extends Controller
         ]);
 
         $workflow->ensureSteps($case);
-        $workflow->offerToRandomAgent($case->refresh());
+        $workflow->offerToAgent($case->refresh());
 
         return response()->json([
             'message' => 'Processo criado. Um agente vai analisar seu caso em breve.',

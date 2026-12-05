@@ -53,7 +53,7 @@ class AgentSeeder extends Seeder
                     // Os agentes são fictícios: troque pela foto real de cada agente antes de produção.
                     'photo_path' => $data['photo'] ?? 'https://randomuser.me/api/portraits/'.self::PORTRAITS[$index].'.jpg',
                     'birth_date' => $data['birth'],
-                    'job_title' => 'Agente de imigração',
+                    'job_title' => 'Assessor de imigração',
                     'specialty' => $data['specialty'],
                     'years_experience' => $data['years'],
                     'languages' => 'Português, Inglês',

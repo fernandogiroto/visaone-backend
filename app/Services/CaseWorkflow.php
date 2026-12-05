@@ -26,13 +26,15 @@ class CaseWorkflow
     }
 
     /* ------------------------------------------------------------------
-     | Distribuição de caso (oferta aleatória para agentes)
+     | Distribuição de caso
      |------------------------------------------------------------------ */
 
     /**
-     * Oferece o caso a um agente aleatório que ainda não recusou/recebeu a oferta.
+     * Oferece o caso ao agente padrão (config visaone.default_agent_id).
+     * Se ele já recebeu a oferta (recusou) ou não existe, oferece a um agente
+     * aleatório que ainda não recebeu a oferta.
      */
-    public function offerToRandomAgent(ImmigrationCase $case): ?CaseAssignment
+    public function offerToAgent(ImmigrationCase $case): ?CaseAssignment
     {
         if ($case->agent_id !== null) {
             return null;
@@ -40,11 +42,14 @@ class CaseWorkflow
 
         $alreadyOffered = $case->assignments()->pluck('agent_id');
 
-        $agent = User::query()
+        $available = User::query()
             ->where('role', User::ROLE_AGENT)
-            ->whereNotIn('id', $alreadyOffered)
-            ->inRandomOrder()
-            ->first();
+            ->whereNotIn('id', $alreadyOffered);
+
+        $defaultAgentId = config('visaone.default_agent_id');
+
+        $agent = ($defaultAgentId ? (clone $available)->whereKey($defaultAgentId)->first() : null)
+            ?? $available->inRandomOrder()->first();
 
         if (! $agent) {
             $case->update(['status' => ImmigrationCase::STATUS_NO_AGENT]);
@@ -72,7 +77,7 @@ class CaseWorkflow
             'responded_at' => now(),
         ]);
 
-        return $this->offerToRandomAgent($assignment->immigrationCase);
+        return $this->offerToAgent($assignment->immigrationCase);
     }
 
     public function acceptOffer(CaseAssignment $assignment): ImmigrationCase
