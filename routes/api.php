@@ -49,6 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Agente
     Route::middleware('role:agent')->prefix('agent')->group(function () {
         Route::get('offers', [AgentOfferController::class, 'index']);
+        Route::get('offers/{assignment}', [AgentOfferController::class, 'show']);
         Route::post('offers/{assignment}/accept', [AgentOfferController::class, 'accept']);
         Route::post('offers/{assignment}/decline', [AgentOfferController::class, 'decline']);
         Route::get('cases', [AgentCaseController::class, 'index']);

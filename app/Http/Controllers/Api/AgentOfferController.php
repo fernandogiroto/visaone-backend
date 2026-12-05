@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CaseAssignment;
+use App\Services\CasePresenter;
 use App\Services\CaseWorkflow;
 use App\Services\ProcessCatalog;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +36,36 @@ class AgentOfferController extends Controller
             ]);
 
         return response()->json(['items' => $offers]);
+    }
+
+    /**
+     * Pré-visualização do caso antes de aceitar: resumo e etapas (dados e nomes dos
+     * documentos), sem mensagens e sem download de arquivos. Só para o assessor que
+     * recebeu a oferta e só enquanto ela estiver pendente.
+     */
+    public function show(Request $request, CaseAssignment $assignment, CasePresenter $presenter): JsonResponse
+    {
+        abort_unless($assignment->agent_id === $request->user()->id, 403);
+        abort_unless($assignment->status === CaseAssignment::OFFERED, 422, 'Esta oferta não está mais disponível.');
+
+        $case = $assignment->immigrationCase;
+
+        $steps = collect($presenter->steps($case))->map(function (array $step) {
+            // sem links de download: os arquivos só ficam acessíveis depois de aceitar
+            $step['documents'] = collect($step['documents'])->map(function (array $doc) {
+                $doc['uploaded'] = collect($doc['uploaded'])->map(fn ($f) => ['id' => $f['id'], 'name' => $f['name'], 'size' => $f['size']])->all();
+
+                return $doc;
+            })->all();
+
+            return $step;
+        })->all();
+
+        return response()->json([
+            'offer' => ['id' => $assignment->id, 'offered_at' => $assignment->offered_at->toIso8601String()],
+            'case' => $presenter->summary($case),
+            'steps' => $steps,
+        ]);
     }
 
     public function accept(Request $request, CaseAssignment $assignment, CaseWorkflow $workflow): JsonResponse
