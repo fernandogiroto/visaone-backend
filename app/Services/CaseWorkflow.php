@@ -87,7 +87,7 @@ class CaseWorkflow
 
             if ($case->agent_id !== null) {
                 throw ValidationException::withMessages([
-                    'assignment' => ['Este caso já foi aceito por outro agente.'],
+                    'assignment' => ['Este caso já foi aceito por outro assessor.'],
                 ]);
             }
 
@@ -151,7 +151,7 @@ class CaseWorkflow
 
         if (! in_array($caseStep->status, [CaseStep::PENDING, CaseStep::REJECTED], true)) {
             throw ValidationException::withMessages([
-                'step' => ['Esta etapa já foi enviada e aguarda análise do agente.'],
+                'step' => ['Esta etapa já foi enviada e aguarda análise do assessor.'],
             ]);
         }
 

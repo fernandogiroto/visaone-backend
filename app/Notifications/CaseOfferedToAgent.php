@@ -3,14 +3,14 @@
 namespace App\Notifications;
 
 use App\Models\ImmigrationCase;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class CaseOfferedToAgent extends Notification implements ShouldQueue
+/**
+ * Aviso no sininho. Sem fila: só grava no banco, então chega na hora
+ * (não depende de um "queue worker" rodando).
+ */
+class CaseOfferedToAgent extends Notification
 {
-    use Queueable;
-
     public function __construct(public ImmigrationCase $case)
     {
     }

@@ -62,7 +62,7 @@ class CaseStepController extends Controller
         );
 
         return response()->json([
-            'message' => 'Etapa enviada para análise do agente.',
+            'message' => 'Etapa enviada para análise do assessor.',
             ...$presenter->full($case->fresh()),
         ]);
     }
@@ -75,7 +75,7 @@ class CaseStepController extends Controller
         CaseWorkflow $workflow,
         CasePresenter $presenter,
     ): JsonResponse {
-        abort_unless($case->agent_id === $request->user()->id, 403, 'Você não é o agente responsável por este processo.');
+        abort_unless($case->agent_id === $request->user()->id, 403, 'Você não é o assessor responsável por este processo.');
 
         $data = $request->validate([
             'decision' => ['required', 'in:approve,reject'],

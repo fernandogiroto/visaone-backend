@@ -59,8 +59,8 @@ class AgentOfferController extends Controller
 
         return response()->json([
             'message' => $next
-                ? 'Caso recusado. Ele foi encaminhado a outro agente.'
-                : 'Caso recusado. Não há mais agentes disponíveis no momento.',
+                ? 'Caso recusado. Ele foi encaminhado a outro assessor.'
+                : 'Caso recusado. Não há mais assessores disponíveis no momento.',
         ]);
     }
 }

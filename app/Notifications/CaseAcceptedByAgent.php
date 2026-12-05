@@ -3,14 +3,14 @@
 namespace App\Notifications;
 
 use App\Models\ImmigrationCase;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class CaseAcceptedByAgent extends Notification implements ShouldQueue
+/**
+ * Aviso no sininho. Sem fila: só grava no banco, então chega na hora
+ * (não depende de um "queue worker" rodando).
+ */
+class CaseAcceptedByAgent extends Notification
 {
-    use Queueable;
-
     public function __construct(public ImmigrationCase $case)
     {
     }
@@ -24,8 +24,8 @@ class CaseAcceptedByAgent extends Notification implements ShouldQueue
     {
         return [
             'type' => 'case_accepted',
-            'title' => 'Um agente aceitou seu caso',
-            'message' => 'Seu agente já está responsável pelo processo. Confira o perfil dele no painel.',
+            'title' => 'Um assessor aceitou seu caso',
+            'message' => 'Seu assessor já está responsável pelo processo. Confira o perfil dele no painel.',
             'case_uuid' => $this->case->uuid,
         ];
     }

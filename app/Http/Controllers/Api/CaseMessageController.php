@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\CaseMessage;
 use App\Models\ImmigrationCase;
+use App\Models\User;
+use App\Notifications\NewCaseMessage;
 use App\Services\CasePresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,10 +33,10 @@ class CaseMessageController extends Controller
         // pedidos com campo de resposta são exclusivos do agente responsável
         $isRequest = ! empty($data['request'] ?? null);
         if ($isRequest && $case->agent_id !== $request->user()->id) {
-            abort(403, 'Somente o agente responsável pode criar pedidos.');
+            abort(403, 'Somente o assessor responsável pode criar pedidos.');
         }
 
-        $case->messages()->create([
+        $message = $case->messages()->create([
             'user_id' => $request->user()->id,
             'body' => $data['body'],
             'kind' => $isRequest ? CaseMessage::KIND_REQUEST : CaseMessage::KIND_TEXT,
@@ -46,6 +48,8 @@ class CaseMessageController extends Controller
                 'answered_at' => null,
             ] : null,
         ]);
+
+        $this->notifyOtherParty($case, $message, $request->user());
 
         return response()->json([
             'message' => 'Mensagem enviada.',
@@ -142,9 +146,21 @@ class CaseMessageController extends Controller
         $meta['answered_at'] = now()->toIso8601String();
         $message->update(['meta' => $meta]);
 
+        $this->notifyOtherParty($case, $message, $request->user(), isAnswer: true);
+
         return response()->json([
             'message' => 'Resposta enviada.',
             'messages' => $presenter->messages($case),
         ]);
+    }
+
+    /** Avisa a outra pessoa do caso (cliente <-> agente responsável) no sininho. */
+    private function notifyOtherParty(ImmigrationCase $case, CaseMessage $message, User $author, bool $isAnswer = false): void
+    {
+        $recipient = $author->id === $case->user_id ? $case->agent : $case->client;
+
+        if ($recipient && $recipient->id !== $author->id) {
+            $recipient->notify(new NewCaseMessage($case, $message, $author->name, $isAnswer));
+        }
     }
 }

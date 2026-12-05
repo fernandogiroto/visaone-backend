@@ -71,7 +71,7 @@ class ClientCaseController extends Controller
         $workflow->offerToAgent($case->refresh());
 
         return response()->json([
-            'message' => 'Processo criado. Um agente vai analisar seu caso em breve.',
+            'message' => 'Processo criado. Um assessor vai analisar seu caso em breve.',
             'uuid' => $case->uuid,
         ], 201);
     }
