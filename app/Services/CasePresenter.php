@@ -71,8 +71,10 @@ class CasePresenter
         return [
             'id' => $agent->id,
             'name' => $agent->name,
-            // URL completa (placeholder externo), caminho em public/ ou arquivo no disco público
-            'photo_url' => $this->photoUrl($profile?->photo_path),
+            // foto que o assessor coloca no próprio perfil (conta); se não tiver, a do perfil profissional
+            'photo_url' => $agent->photo_path
+                ? asset('storage/'.$agent->photo_path)
+                : $this->photoUrl($profile?->photo_path),
             'age' => $profile?->age,
             'job_title' => $profile?->job_title,
             'specialty' => $profile?->specialty,

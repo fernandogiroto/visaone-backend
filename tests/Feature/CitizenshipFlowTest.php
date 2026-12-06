@@ -200,6 +200,32 @@ class CitizenshipFlowTest extends TestCase
         $this->getJson("/api/cases/{$uuid}")->assertForbidden();
     }
 
+    public function test_client_sees_the_photo_the_advisor_uploads(): void
+    {
+        Storage::fake('public');
+        $this->seed(AgentSeeder::class);
+        $agent = User::where('email', AgentSeeder::EMAIL)->firstOrFail();
+
+        $uuid = $this->postJson('/api/intake', [
+            'first_name' => 'Ana', 'last_name' => 'Foto', 'visa_type' => 'dupla_cidadania',
+            'origin_country' => 'BR', 'destination_country' => 'PT',
+        ])->json('uuid');
+        $this->postJson("/api/intake/{$uuid}/register", ['email' => 'ana.foto@example.com'])->assertCreated();
+        $case = ImmigrationCase::where('uuid', $uuid)->firstOrFail();
+        Sanctum::actingAs($agent);
+        $this->postJson('/api/agent/offers/'.$case->assignments()->first()->id.'/accept')->assertOk();
+
+        // assessor troca a foto no perfil
+        $this->post('/api/auth/photo', ['photo' => UploadedFile::fake()->image('eu.jpg', 200, 200)])->assertOk();
+        $path = $agent->fresh()->photo_path;
+
+        // o cliente vê a foto nova no card do assessor
+        Sanctum::actingAs(User::where('email', 'ana.foto@example.com')->firstOrFail());
+        $this->getJson("/api/cases/{$uuid}")
+            ->assertOk()
+            ->assertJsonPath('case.agent.photo_url', asset('storage/'.$path));
+    }
+
     public function test_seeder_creates_only_hellyn_and_keeps_her_password(): void
     {
         $this->seed(AgentSeeder::class);
