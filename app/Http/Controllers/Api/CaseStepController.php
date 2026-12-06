@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\CaseStep;
 use App\Models\ImmigrationCase;
 use App\Services\CasePresenter;
 use App\Services\DocumentAutofillException;
@@ -92,7 +93,7 @@ class CaseStepController extends Controller
             'reason' => ['required_if:decision,reject', 'nullable', 'string', 'min:10', 'max:2000'],
         ]);
 
-        $workflow->reviewStep(
+        $reviewed = $workflow->reviewStep(
             $case,
             $number,
             $data['decision'] === 'approve',
@@ -101,7 +102,11 @@ class CaseStepController extends Controller
         );
 
         return response()->json([
-            'message' => $data['decision'] === 'approve' ? 'Etapa aprovada.' : 'Etapa recusada. O cliente foi notificado.',
+            'message' => match (true) {
+                $reviewed->status === CaseStep::PARTIAL => 'Envio aprovado. A etapa continua aberta até o cliente enviar o que falta.',
+                $data['decision'] === 'approve' => 'Etapa aprovada.',
+                default => 'Etapa recusada. O cliente foi notificado.',
+            },
             ...$presenter->full($case->fresh()),
         ]);
     }

@@ -17,6 +17,8 @@ class StepReviewed extends Notification
         public string $stepTitle,
         public bool $approved,
         public ?string $reason = null,
+        /** @var array<int,string> obrigatórios que ainda faltam (aprovação parcial) */
+        public array $missing = [],
     ) {
     }
 
@@ -27,6 +29,16 @@ class StepReviewed extends Notification
 
     public function toArray(object $notifiable): array
     {
+        if ($this->approved && $this->missing !== []) {
+            return [
+                'type' => 'step_partial',
+                'title' => "Etapa {$this->number} aprovada parcialmente",
+                'message' => "Envie o que falta para liberar a próxima etapa: ".implode(', ', $this->missing).'.',
+                'case_uuid' => $this->case->uuid,
+                'step' => $this->number,
+            ];
+        }
+
         if ($this->approved) {
             return [
                 'type' => 'step_approved',

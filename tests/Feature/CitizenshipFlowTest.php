@@ -119,6 +119,17 @@ class CitizenshipFlowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('steps.0.status', CaseStep::PENDING);
 
+        // envia incompleta e o assessor aprova: fica parcial, a etapa 2 continua bloqueada
+        $this->postJson("/api/cases/{$uuid}/steps/1/submit", ['data' => ['full_name' => 'Rascunho']])->assertOk();
+        Sanctum::actingAs($second->agent);
+        $this->postJson("/api/agent/cases/{$uuid}/steps/1/review", ['decision' => 'approve'])
+            ->assertOk()
+            ->assertJsonPath('steps.0.status', CaseStep::PARTIAL)
+            ->assertJsonPath('steps.0.is_current', true)
+            ->assertJsonPath('steps.1.is_locked', true);
+        $this->assertSame(1, $case->fresh()->current_step);
+        Sanctum::actingAs($client);
+
         // formato inválido continua sendo recusado
         $this->postJson("/api/cases/{$uuid}/steps/1/save", ['data' => ['birth_date' => 'ontem']])
             ->assertUnprocessable();
@@ -175,6 +186,15 @@ class CitizenshipFlowTest extends TestCase
         $this->postJson("/api/cases/{$uuid}/messages", ['body' => 'Olá, enviei o comprovante corrigido.'])
             ->assertCreated();
 
+        // Assessor arquiva e desarquiva o caso; outro assessor não pode
+        Sanctum::actingAs($second->agent);
+        $this->postJson("/api/agent/cases/{$uuid}/archive")->assertOk()->assertJsonPath('case.uuid', $uuid);
+        $this->assertNotNull($case->fresh()->archived_at);
+        $this->deleteJson("/api/agent/cases/{$uuid}/archive")->assertOk();
+        $this->assertNull($case->fresh()->archived_at);
+        Sanctum::actingAs($agent);
+        $this->postJson("/api/agent/cases/{$uuid}/archive")->assertForbidden();
+
         // Outro cliente/agente não acessa o caso
         Sanctum::actingAs($agent);
         $this->getJson("/api/cases/{$uuid}")->assertForbidden();
@@ -190,6 +210,6 @@ class CitizenshipFlowTest extends TestCase
         $this->assertSame(User::ROLE_AGENT, $hellyn->role);
         $this->assertNotNull($hellyn->agentProfile);
 
-        $this->postJson('/api/auth/login', ['email' => AgentSeeder::EMAIL, 'password' => 'n2p2026'])->assertOk();
+        $this->postJson('/api/auth/login', ['email' => AgentSeeder::EMAIL, 'password' => '12345678'])->assertOk();
     }
 }

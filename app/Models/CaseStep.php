@@ -12,14 +12,17 @@ class CaseStep extends Model
     public const SUBMITTED = 'submitted';
     public const APPROVED = 'approved';
     public const REJECTED = 'rejected';
+    /** Aprovada pelo assessor, mas ainda faltam campos/documentos obrigatórios: continua aberta. */
+    public const PARTIAL = 'partial';
 
     protected $fillable = [
-        'immigration_case_id', 'number', 'step_key', 'status', 'data',
+        'immigration_case_id', 'number', 'step_key', 'status', 'data', 'reviewed_data',
         'rejection_reason', 'submitted_at', 'reviewed_at', 'reviewed_by',
     ];
 
     protected $casts = [
         'data' => 'array',
+        'reviewed_data' => 'array',
         'submitted_at' => 'datetime',
         'reviewed_at' => 'datetime',
     ];

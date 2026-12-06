@@ -22,4 +22,28 @@ class AgentCaseController extends Controller
 
         return response()->json(['items' => $cases]);
     }
+
+    /** Arquiva o caso (só some da lista de ativos; nada é apagado). */
+    public function archive(Request $request, ImmigrationCase $case, CasePresenter $presenter): JsonResponse
+    {
+        return $this->setArchived($request, $case, $presenter, true);
+    }
+
+    /** Tira o caso do arquivo. */
+    public function unarchive(Request $request, ImmigrationCase $case, CasePresenter $presenter): JsonResponse
+    {
+        return $this->setArchived($request, $case, $presenter, false);
+    }
+
+    private function setArchived(Request $request, ImmigrationCase $case, CasePresenter $presenter, bool $archived): JsonResponse
+    {
+        abort_unless($case->agent_id === $request->user()->id, 403, 'Este caso não é seu.');
+
+        $case->update(['archived_at' => $archived ? now() : null]);
+
+        return response()->json([
+            'message' => $archived ? 'Caso arquivado.' : 'Caso desarquivado.',
+            'case' => $presenter->summary($case->fresh()),
+        ]);
+    }
 }

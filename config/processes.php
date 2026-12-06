@@ -127,7 +127,7 @@ return [
                     ['label' => 'Certidões e antecedentes', 'fields' => ['birth_certificate_date', 'birth_certificate_apostilled', 'criminal_record_date', 'criminal_record_apostilled', 'has_criminal_record']],
                     ['label' => 'Observações', 'fields' => ['civil_notes']],
                 ],
-                'title' => 'Certidões e antecedentes criminais',
+                'title' => 'Certidões',
                 'description' => 'Certidões brasileiras devem ser emitidas recentemente e, normalmente, apostiladas (Haia). Confirme com o agente o prazo de validade vigente.',
                 'fields' => [
                     ['key' => 'birth_certificate_apostilled', 'label' => 'A certidão de nascimento é atual e está apostilada?', 'type' => 'boolean', 'required' => true],

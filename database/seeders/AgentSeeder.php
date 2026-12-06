@@ -22,7 +22,7 @@ class AgentSeeder extends Seeder
             ['email' => self::EMAIL],
             [
                 'name' => 'Hellyn Rosa',
-                'password' => Hash::make('n2p2026'),
+                'password' => Hash::make('12345678'),
                 'role' => User::ROLE_AGENT,
                 'must_change_password' => false,
             ],

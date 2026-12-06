@@ -88,6 +88,33 @@ class ProcessCatalog
         return $rules;
     }
 
+    /**
+     * Rótulos dos campos e documentos obrigatórios que ainda faltam na etapa.
+     *
+     * @param  array<string,mixed>  $data  respostas enviadas
+     * @param  array<int,string>  $uploadedKeys  chaves dos documentos já enviados
+     * @return array<int,string>
+     */
+    public function missing(array $step, array $data, array $uploadedKeys): array
+    {
+        $missing = [];
+
+        foreach ($step['fields'] ?? [] as $field) {
+            $value = $data[$field['key']] ?? null;
+            if (($field['required'] ?? false) && ($value === null || $value === '')) {
+                $missing[] = $field['label'];
+            }
+        }
+
+        foreach ($step['documents'] ?? [] as $doc) {
+            if (($doc['required'] ?? false) && ! in_array($doc['key'], $uploadedKeys, true)) {
+                $missing[] = $doc['label'];
+            }
+        }
+
+        return $missing;
+    }
+
     public function documentDefinition(array $step, string $key): ?array
     {
         return collect($step['documents'] ?? [])->firstWhere('key', $key);

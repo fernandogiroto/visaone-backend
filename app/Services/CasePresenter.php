@@ -45,7 +45,20 @@ class CasePresenter
             'total_steps' => $this->catalog->stepCount($case->visa_type),
             'accepted_at' => optional($case->accepted_at)->toIso8601String(),
             'completed_at' => optional($case->completed_at)->toIso8601String(),
+            'archived_at' => optional($case->archived_at)->toIso8601String(),
             'agent' => $case->agent ? $this->agent($case->agent) : null,
+            // etapas que o cliente enviou e esperam a análise do assessor
+            'awaiting_review' => $case->steps()
+                ->where('status', CaseStep::SUBMITTED)
+                ->orderBy('number')
+                ->get(['number', 'submitted_at'])
+                ->map(fn (CaseStep $s) => [
+                    'number' => $s->number,
+                    'title' => $this->catalog->step($case->visa_type, $s->number)['title'] ?? null,
+                    'submitted_at' => optional($s->submitted_at)->toIso8601String(),
+                ])
+                ->values()
+                ->all(),
         ];
     }
 
@@ -111,6 +124,7 @@ class CasePresenter
                                 'id' => $d->id,
                                 'name' => $d->original_name,
                                 'size' => $d->size,
+                                'uploaded_at' => optional($d->created_at)->toIso8601String(),
                                 'url' => route('cases.documents.download', ['case' => $case->uuid, 'document' => $d->id]),
                             ])
                             ->all() ?? [];
@@ -119,6 +133,7 @@ class CasePresenter
                     })->values()->all(),
                     'status' => $step?->status ?? CaseStep::PENDING,
                     'data' => $step?->data ?? new \stdClass,
+                    'reviewed_data' => $step?->reviewed_data,
                     'rejection_reason' => $step?->rejection_reason,
                     'submitted_at' => optional($step?->submitted_at)->toIso8601String(),
                     'reviewed_at' => optional($step?->reviewed_at)->toIso8601String(),

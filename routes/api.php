@@ -59,6 +59,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('offers/{assignment}/accept', [AgentOfferController::class, 'accept']);
         Route::post('offers/{assignment}/decline', [AgentOfferController::class, 'decline']);
         Route::get('cases', [AgentCaseController::class, 'index']);
+        Route::post('cases/{case}/archive', [AgentCaseController::class, 'archive']);
+        Route::delete('cases/{case}/archive', [AgentCaseController::class, 'unarchive']);
         Route::post('cases/{case}/steps/{number}/review', [CaseStepController::class, 'review'])->whereNumber('number');
     });
 

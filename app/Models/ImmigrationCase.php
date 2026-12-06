@@ -22,12 +22,13 @@ class ImmigrationCase extends Model
     protected $fillable = [
         'uuid', 'user_id', 'agent_id', 'first_name', 'last_name', 'visa_type',
         'origin_country', 'destination_country', 'status', 'current_step',
-        'accepted_at', 'completed_at',
+        'accepted_at', 'completed_at', 'archived_at',
     ];
 
     protected $casts = [
         'accepted_at' => 'datetime',
         'completed_at' => 'datetime',
+        'archived_at' => 'datetime',
         'current_step' => 'integer',
     ];
 

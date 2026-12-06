@@ -155,7 +155,7 @@ class CaseWorkflow
 
         $caseStep = $case->steps()->where('number', $number)->firstOrFail();
 
-        if (! in_array($caseStep->status, [CaseStep::PENDING, CaseStep::REJECTED], true)) {
+        if (! in_array($caseStep->status, [CaseStep::PENDING, CaseStep::REJECTED, CaseStep::PARTIAL], true)) {
             throw ValidationException::withMessages([
                 'step' => ['Esta etapa já foi enviada e aguarda análise do assessor.'],
             ]);
@@ -195,7 +195,7 @@ class CaseWorkflow
 
         $caseStep = $case->steps()->where('number', $number)->firstOrFail();
 
-        if (! in_array($caseStep->status, [CaseStep::PENDING, CaseStep::REJECTED], true)) {
+        if (! in_array($caseStep->status, [CaseStep::PENDING, CaseStep::REJECTED, CaseStep::PARTIAL], true)) {
             throw ValidationException::withMessages([
                 'step' => ['Esta etapa já foi enviada e aguarda análise do assessor.'],
             ]);
@@ -225,15 +225,24 @@ class CaseWorkflow
 
         $step = $this->catalog->step($case->visa_type, $number);
 
-        return DB::transaction(function () use ($case, $caseStep, $step, $approve, $reason, $agent, $number) {
+        // Aprovar com campos/documentos obrigatórios faltando: aprova o que foi enviado,
+        // mas a etapa continua aberta (parcial) e a próxima só é liberada quando estiver completa.
+        $missing = $approve
+            ? $this->catalog->missing($step, (array) ($caseStep->data ?? []), $caseStep->documents()->pluck('document_key')->all())
+            : [];
+        $partial = $approve && $missing !== [];
+
+        return DB::transaction(function () use ($case, $caseStep, $step, $approve, $reason, $agent, $number, $partial, $missing) {
             $caseStep->update([
-                'status' => $approve ? CaseStep::APPROVED : CaseStep::REJECTED,
+                'status' => $partial ? CaseStep::PARTIAL : ($approve ? CaseStep::APPROVED : CaseStep::REJECTED),
                 'rejection_reason' => $approve ? null : $reason,
+                // cópia do que foi revisado: no próximo envio, o assessor vê o que mudou
+                'reviewed_data' => $caseStep->data,
                 'reviewed_at' => now(),
                 'reviewed_by' => $agent->id,
             ]);
 
-            if ($approve) {
+            if ($approve && ! $partial) {
                 $total = $this->catalog->stepCount($case->visa_type);
 
                 if ($number >= $total) {
@@ -244,7 +253,7 @@ class CaseWorkflow
             }
 
             if ($case->client) {
-                $case->client->notify(new StepReviewed($case, $number, $step['title'], $approve, $reason));
+                $case->client->notify(new StepReviewed($case, $number, $step['title'], $approve, $reason, $missing));
             }
 
             return $caseStep->fresh();
