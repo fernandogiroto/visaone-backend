@@ -50,7 +50,8 @@ class AgentOfferController extends Controller
 
         $case = $assignment->immigrationCase;
 
-        $steps = collect($presenter->steps($case))->map(function (array $step) {
+        // só a primeira etapa (dados pessoais): as próximas dependem da aprovação do assessor
+        $steps = collect($presenter->steps($case))->take(1)->map(function (array $step) {
             // sem links de download: os arquivos só ficam acessíveis depois de aceitar
             $step['documents'] = collect($step['documents'])->map(function (array $doc) {
                 $doc['uploaded'] = collect($doc['uploaded'])->map(fn ($f) => ['id' => $f['id'], 'name' => $f['name'], 'size' => $f['size']])->all();

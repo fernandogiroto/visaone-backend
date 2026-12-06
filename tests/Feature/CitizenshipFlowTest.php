@@ -87,6 +87,13 @@ class CitizenshipFlowTest extends TestCase
         $agent = $assignment->agent;
         $this->assertSame(AgentSeeder::EMAIL, $agent->email);
 
+        // pré-visualização antes de aceitar: só a 1ª etapa (dados pessoais)
+        Sanctum::actingAs($agent);
+        $this->getJson("/api/agent/offers/{$assignment->id}")
+            ->assertOk()
+            ->assertJsonCount(1, 'steps')
+            ->assertJsonPath('steps.0.number', 1);
+
         // 4. Agente recusa -> vai para outro agente
         Sanctum::actingAs($agent);
         $this->postJson("/api/agent/offers/{$assignment->id}/decline")->assertOk();
@@ -219,11 +226,15 @@ class CitizenshipFlowTest extends TestCase
         $this->post('/api/auth/photo', ['photo' => UploadedFile::fake()->image('eu.jpg', 200, 200)])->assertOk();
         $path = $agent->fresh()->photo_path;
 
-        // o cliente vê a foto nova no card do assessor
+        // e nas mensagens do processo também aparece a foto real do assessor
+        $this->postJson("/api/cases/{$uuid}/messages", ['body' => 'Olá, já estou com o seu caso.'])->assertCreated();
+
+        // o cliente vê a foto nova no card do assessor e nas mensagens
         Sanctum::actingAs(User::where('email', 'ana.foto@example.com')->firstOrFail());
         $this->getJson("/api/cases/{$uuid}")
             ->assertOk()
-            ->assertJsonPath('case.agent.photo_url', asset('storage/'.$path));
+            ->assertJsonPath('case.agent.photo_url', asset('storage/'.$path))
+            ->assertJsonPath('messages.0.author.photo_url', asset('storage/'.$path));
     }
 
     public function test_seeder_creates_only_hellyn_and_keeps_her_password(): void

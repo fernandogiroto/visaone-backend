@@ -151,7 +151,7 @@ class CasePresenter
     public function messages(ImmigrationCase $case): array
     {
         return $case->messages()
-            ->with(['author:id,name,role', 'author.agentProfile'])
+            ->with(['author:id,name,role,photo_path', 'author.agentProfile'])
             ->latest()
             ->limit(100)
             ->get()
