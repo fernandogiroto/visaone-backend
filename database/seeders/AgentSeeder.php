@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Hash;
 /**
  * Garante a assessora da equipe N2P (roda em todo deploy).
  * Ela recebe todos os casos novos (config visaone.default_agent_email).
- * Se ela já existe, nada é sobrescrito: senha e perfil alterados depois continuam valendo.
+ * Se ela já existe, a conta (senha, foto) não é sobrescrita; o perfil profissional é atualizado.
  */
 class AgentSeeder extends Seeder
 {
@@ -28,14 +28,19 @@ class AgentSeeder extends Seeder
             ],
         );
 
-        AgentProfile::firstOrCreate(
+        // Perfil profissional que o cliente vê no card do assessor.
+        // Atualizado em todo deploy (não há tela para editar); a foto não é tocada aqui.
+        AgentProfile::updateOrCreate(
             ['user_id' => $user->id],
             [
+                'birth_date' => '1996-03-10', // 30 anos (a idade é calculada pela data)
                 'job_title' => 'Assessor de imigração',
-                'specialty' => 'Dupla cidadania',
-                'years_experience' => 0,
-                'languages' => 'Português, Inglês',
-                'bio' => 'Assessoria N2P: acompanha o seu processo do início ao fim.',
+                'specialty' => 'Dupla cidadania portuguesa',
+                'years_experience' => 8,
+                'languages' => 'Português, Espanhol, Inglês',
+                'bio' => 'Há 8 anos acompanha brasileiros no processo de dupla cidadania portuguesa, '
+                    .'da organização dos documentos à entrega final. Atendimento próximo, '
+                    .'explicações claras e acompanhamento em cada etapa.',
             ],
         );
     }
