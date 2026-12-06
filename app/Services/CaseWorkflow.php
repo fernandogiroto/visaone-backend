@@ -30,7 +30,7 @@ class CaseWorkflow
      |------------------------------------------------------------------ */
 
     /**
-     * Oferece o caso ao agente padrão (config visaone.default_agent_id).
+     * Oferece o caso ao assessor padrão (config visaone.default_agent_email / default_agent_id).
      * Se ele já recebeu a oferta (recusou) ou não existe, oferece a um agente
      * aleatório que ainda não recebeu a oferta.
      */
@@ -46,10 +46,16 @@ class CaseWorkflow
             ->where('role', User::ROLE_AGENT)
             ->whereNotIn('id', $alreadyOffered);
 
-        $defaultAgentId = config('visaone.default_agent_id');
+        $defaultEmail = config('visaone.default_agent_email');
+        $defaultId = config('visaone.default_agent_id');
 
-        $agent = ($defaultAgentId ? (clone $available)->whereKey($defaultAgentId)->first() : null)
-            ?? $available->inRandomOrder()->first();
+        $default = match (true) {
+            filled($defaultEmail) => (clone $available)->where('email', $defaultEmail)->first(),
+            filled($defaultId) => (clone $available)->whereKey($defaultId)->first(),
+            default => null,
+        };
+
+        $agent = $default ?? $available->inRandomOrder()->first();
 
         if (! $agent) {
             $case->update(['status' => ImmigrationCase::STATUS_NO_AGENT]);
@@ -169,6 +175,37 @@ class CaseWorkflow
 
             if ($case->agent) {
                 $case->agent->notify(new StepSubmitted($case, $number, $step['title']));
+            }
+
+            return $caseStep->fresh();
+        });
+    }
+
+    /**
+     * Rascunho: grava os dados e documentos da etapa atual sem enviar para análise
+     * (status e notificações não mudam). Só enquanto a etapa estiver aberta para edição.
+     */
+    public function saveStepDraft(ImmigrationCase $case, int $number, array $data, array $files, User $by): CaseStep
+    {
+        if ($number !== $case->current_step) {
+            throw ValidationException::withMessages([
+                'step' => ['Esta etapa ainda não está liberada para edição.'],
+            ]);
+        }
+
+        $caseStep = $case->steps()->where('number', $number)->firstOrFail();
+
+        if (! in_array($caseStep->status, [CaseStep::PENDING, CaseStep::REJECTED], true)) {
+            throw ValidationException::withMessages([
+                'step' => ['Esta etapa já foi enviada e aguarda análise do assessor.'],
+            ]);
+        }
+
+        return DB::transaction(function () use ($case, $caseStep, $data, $files, $by) {
+            $caseStep->update(['data' => $data]);
+
+            foreach ($files as $key => $file) {
+                $this->storeDocument($case, $caseStep, $key, $file, $by);
             }
 
             return $caseStep->fresh();

@@ -42,6 +42,12 @@ class CitizenshipFlowTest extends TestCase
     public function test_full_flow_from_intake_to_step_approval(): void
     {
         $this->seed(AgentSeeder::class);
+        // segundo assessor, para testar a recusa e a redistribuição
+        $other = User::create([
+            'name' => 'Outro Assessor', 'email' => 'outro@n2p.test', 'password' => 'x',
+            'role' => User::ROLE_AGENT, 'must_change_password' => false,
+        ]);
+        $other->agentProfile()->create(['job_title' => 'Assessor de imigração']);
         Storage::fake('local');
 
         // 1. Triagem pública
@@ -75,10 +81,11 @@ class CitizenshipFlowTest extends TestCase
         $this->assertSame(ImmigrationCase::STATUS_WAITING_AGENT, $case->status);
         $this->assertSame(6, $case->steps()->count());
 
-        // 3. Oferta enviada a um agente aleatório
+        // 3. Oferta enviada à assessora padrão (Hellyn)
         $assignment = $case->assignments()->firstOrFail();
         $this->assertSame(CaseAssignment::OFFERED, $assignment->status);
         $agent = $assignment->agent;
+        $this->assertSame(AgentSeeder::EMAIL, $agent->email);
 
         // 4. Agente recusa -> vai para outro agente
         Sanctum::actingAs($agent);
@@ -107,8 +114,13 @@ class CitizenshipFlowTest extends TestCase
         // 6. Cliente envia etapa 2 antes da 1 -> bloqueado
         $this->postJson("/api/cases/{$uuid}/steps/2/submit", ['data' => []])->assertUnprocessable();
 
-        // 7. Envia etapa 1 sem documentos obrigatórios -> erro
-        $this->postJson("/api/cases/{$uuid}/steps/1/submit", ['data' => $this->stepOneData()])
+        // 7. Salva rascunho incompleto: grava os dados, etapa continua aberta
+        $this->postJson("/api/cases/{$uuid}/steps/1/save", ['data' => ['full_name' => 'Rascunho']])
+            ->assertOk()
+            ->assertJsonPath('steps.0.status', CaseStep::PENDING);
+
+        // formato inválido continua sendo recusado
+        $this->postJson("/api/cases/{$uuid}/steps/1/save", ['data' => ['birth_date' => 'ontem']])
             ->assertUnprocessable();
 
         // 8. Envia etapa 1 completa com documentos
@@ -168,11 +180,16 @@ class CitizenshipFlowTest extends TestCase
         $this->getJson("/api/cases/{$uuid}")->assertForbidden();
     }
 
-    public function test_agent_profile_is_seeded_with_ten_agents(): void
+    public function test_seeder_creates_only_hellyn_and_keeps_her_password(): void
     {
         $this->seed(AgentSeeder::class);
+        $this->seed(AgentSeeder::class); // roda em todo deploy: não duplica
 
-        $this->assertSame(11, User::where('role', User::ROLE_AGENT)->count());
-        $this->assertSame(11, \App\Models\AgentProfile::count());
+        $this->assertSame(1, User::count());
+        $hellyn = User::where('email', AgentSeeder::EMAIL)->firstOrFail();
+        $this->assertSame(User::ROLE_AGENT, $hellyn->role);
+        $this->assertNotNull($hellyn->agentProfile);
+
+        $this->postJson('/api/auth/login', ['email' => AgentSeeder::EMAIL, 'password' => 'n2p2026'])->assertOk();
     }
 }

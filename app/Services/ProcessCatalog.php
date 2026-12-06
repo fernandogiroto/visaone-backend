@@ -50,12 +50,17 @@ class ProcessCatalog
     }
 
     /** Regras de validação para os campos (data) de uma etapa. */
-    public function fieldRules(array $step): array
+    /**
+     * Regras de validação dos campos de uma etapa.
+     * $requireFilled = false: nenhum campo é obrigatório (o cliente pode salvar ou enviar
+     * a etapa incompleta); só o formato dos valores preenchidos é conferido.
+     */
+    public function fieldRules(array $step, bool $requireFilled = true): array
     {
         $rules = [];
 
         foreach ($step['fields'] ?? [] as $field) {
-            $base = $field['required'] ? ['required'] : ['nullable'];
+            $base = ($requireFilled && $field['required']) ? ['required'] : ['nullable'];
 
             $rules[$field['key']] = match ($field['type']) {
                 'date' => [...$base, 'date'],

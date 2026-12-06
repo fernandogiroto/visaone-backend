@@ -6,11 +6,13 @@
 return [
 
     /*
-     | Agente que recebe a oferta de todo caso novo.
-     | Se ele recusar (ou não existir), o caso vai para outro agente sorteado.
-     | Deixe vazio (DEFAULT_AGENT_ID=) para voltar à distribuição só aleatória.
+     | Assessor que recebe a oferta de todo caso novo (pelo e-mail).
+     | Se recusar (ou não existir), o caso vai para outro assessor sorteado.
+     | DEFAULT_AGENT_ID (opcional) só é usado se o e-mail estiver vazio.
+     | Deixe os dois vazios para voltar à distribuição só aleatória.
      */
-    'default_agent_id' => env('DEFAULT_AGENT_ID', 1),
+    'default_agent_email' => env('DEFAULT_AGENT_EMAIL', 'hellyn.rosa@n2p.com'),
+    'default_agent_id' => env('DEFAULT_AGENT_ID'),
 
     /*
      | Senha inicial de todo usuário novo (cliente que se cadastra pela triagem).

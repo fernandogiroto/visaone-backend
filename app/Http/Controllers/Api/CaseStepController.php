@@ -11,11 +11,14 @@ use App\Services\CaseWorkflow;
 use App\Services\ProcessCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 class CaseStepController extends Controller
 {
-    /** Cliente envia a etapa atual (campos + documentos). */
+    /**
+     * Cliente envia a etapa atual para análise (campos + documentos).
+     * Pode enviar incompleta: campos e documentos obrigatórios não são exigidos;
+     * o assessor decide se aprova ou pede o que falta.
+     */
     public function submit(
         Request $request,
         ImmigrationCase $case,
@@ -24,49 +27,54 @@ class CaseStepController extends Controller
         CaseWorkflow $workflow,
         CasePresenter $presenter,
     ): JsonResponse {
+        $data = $this->stepInput($request, $case, $number, $catalog);
+
+        $workflow->submitStep($case, $number, $data, $request->file('files', []), $request->user());
+
+        return response()->json([
+            'message' => 'Etapa enviada para análise do assessor.',
+            ...$presenter->full($case->fresh()),
+        ]);
+    }
+
+    /**
+     * Cliente salva o que já preencheu (rascunho), sem enviar para análise.
+     * A etapa continua aberta para edição e o assessor não é avisado.
+     */
+    public function save(
+        Request $request,
+        ImmigrationCase $case,
+        int $number,
+        ProcessCatalog $catalog,
+        CaseWorkflow $workflow,
+        CasePresenter $presenter,
+    ): JsonResponse {
+        $data = $this->stepInput($request, $case, $number, $catalog);
+
+        $workflow->saveStepDraft($case, $number, $data, $request->file('files', []), $request->user());
+
+        return response()->json([
+            'message' => 'Alterações salvas.',
+            ...$presenter->full($case->fresh()),
+        ]);
+    }
+
+    /** Confere dono e etapa e valida o formato dos campos e arquivos (nada é obrigatório). */
+    private function stepInput(Request $request, ImmigrationCase $case, int $number, ProcessCatalog $catalog): array
+    {
         abort_unless($case->user_id === $request->user()->id, 403, 'Este processo não pertence a você.');
 
         $step = $catalog->step($case->visa_type, $number);
         abort_if($step === null, 404, 'Etapa inexistente.');
 
         $rules = [];
-        foreach ($catalog->fieldRules($step) as $key => $fieldRules) {
+        foreach ($catalog->fieldRules($step, requireFilled: false) as $key => $fieldRules) {
             $rules["data.{$key}"] = $fieldRules;
         }
         $rules = array_merge($rules, $catalog->documentRules($step));
         $rules['data'] = ['nullable', 'array'];
 
-        $validated = $request->validate($rules);
-
-        // Documentos obrigatórios: enviados agora ou já existentes nesta etapa.
-        $caseStep = $case->steps()->where('number', $number)->first();
-        $uploadedKeys = array_keys($request->file('files', []));
-        $existingKeys = $caseStep?->documents()->pluck('document_key')->all() ?? [];
-
-        $missing = collect($step['documents'] ?? [])
-            ->filter(fn (array $doc) => $doc['required'])
-            ->reject(fn (array $doc) => in_array($doc['key'], $uploadedKeys, true) || in_array($doc['key'], $existingKeys, true))
-            ->pluck('label')
-            ->all();
-
-        if ($missing !== []) {
-            throw ValidationException::withMessages([
-                'files' => ['Envie os documentos obrigatórios: '.implode(', ', $missing).'.'],
-            ]);
-        }
-
-        $workflow->submitStep(
-            $case,
-            $number,
-            $validated['data'] ?? [],
-            $request->file('files', []),
-            $request->user(),
-        );
-
-        return response()->json([
-            'message' => 'Etapa enviada para análise do assessor.',
-            ...$presenter->full($case->fresh()),
-        ]);
+        return $request->validate($rules)['data'] ?? [];
     }
 
     /** Agente aprova ou recusa a etapa enviada. */
