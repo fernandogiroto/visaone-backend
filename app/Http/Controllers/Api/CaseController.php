@@ -9,7 +9,7 @@ use App\Services\CasePresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Visualização compartilhada do caso (cliente dono ou agente responsável).
@@ -23,14 +23,13 @@ class CaseController extends Controller
         return response()->json($presenter->full($case));
     }
 
-    public function download(Request $request, ImmigrationCase $case, CaseDocument $document, CasePresenter $presenter): BinaryFileResponse
+    public function download(Request $request, ImmigrationCase $case, CaseDocument $document, CasePresenter $presenter): StreamedResponse
     {
         abort_unless($presenter->canView($request->user(), $case), 403);
         abort_unless($document->immigration_case_id === $case->id, 404);
 
-        return response()->download(
-            Storage::disk('local')->path($document->path),
-            $document->original_name,
-        );
+        abort_unless(Storage::disk('local')->exists($document->path), 404, 'Arquivo não encontrado.');
+
+        return Storage::disk('local')->download($document->path, $document->original_name);
     }
 }

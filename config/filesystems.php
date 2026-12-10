@@ -30,8 +30,11 @@ return [
 
     'disks' => [
 
+        // FILES_DRIVER=database (padrão): arquivos no banco (o disco do Render é apagado a cada deploy).
+        // FILES_DRIVER=local: volta a usar as pastas em storage/app.
         'local' => [
-            'driver' => 'local',
+            'driver' => env('FILES_DRIVER', 'database'),
+            'disk_name' => 'local',
             'root' => storage_path('app/private'),
             'serve' => true,
             'throw' => false,
@@ -39,7 +42,8 @@ return [
         ],
 
         'public' => [
-            'driver' => 'local',
+            'driver' => env('FILES_DRIVER', 'database'),
+            'disk_name' => 'public',
             'root' => storage_path('app/public'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',

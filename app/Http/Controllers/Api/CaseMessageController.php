@@ -11,7 +11,7 @@ use App\Services\CasePresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Painel de mensagens (assíncrono): cliente deixa recado, agente responde depois.
@@ -94,7 +94,7 @@ class CaseMessageController extends Controller
     }
 
     /** Baixa o arquivo enviado pelo cliente em um pedido (cliente dono ou agente responsável). */
-    public function file(Request $request, ImmigrationCase $case, CaseMessage $message, CasePresenter $presenter): BinaryFileResponse
+    public function file(Request $request, ImmigrationCase $case, CaseMessage $message, CasePresenter $presenter): StreamedResponse
     {
         abort_unless($presenter->canView($request->user(), $case), 403);
         abort_unless($message->immigration_case_id === $case->id, 404);
@@ -102,7 +102,9 @@ class CaseMessageController extends Controller
         $file = $message->meta['file'] ?? null;
         abort_unless($file, 404);
 
-        return response()->download(Storage::disk('local')->path($file['path']), $file['name']);
+        abort_unless(Storage::disk('local')->exists($file['path']), 404, 'Arquivo não encontrado.');
+
+        return Storage::disk('local')->download($file['path'], $file['name']);
     }
 
     /** Cliente responde a um pedido com campo de resposta. */

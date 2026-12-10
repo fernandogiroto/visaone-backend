@@ -2,7 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\File;
 
 /**
  * Zera a base de usuários (06/12/2026): apaga todos os usuários e tudo ligado a eles
@@ -23,7 +23,7 @@ return new class extends Migration
         }
 
         // arquivos enviados nos processos
-        Storage::disk('local')->deleteDirectory('cases');
+        File::deleteDirectory(storage_path('app/private/cases'));
     }
 
     public function down(): void

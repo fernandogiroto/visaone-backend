@@ -13,6 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Render (e outros hosts) ficam atrás de um proxy que faz o https:
+        // confia nos cabeçalhos X-Forwarded-* para os links (fotos, downloads) saírem em https
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => EnsureRole::class,
         ]);
