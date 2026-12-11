@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AgentCaseController;
+use App\Http\Controllers\Api\AgentClientController;
 use App\Http\Controllers\Api\AgentOfferController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CaseController;
@@ -58,6 +59,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('offers/{assignment}', [AgentOfferController::class, 'show']);
         Route::post('offers/{assignment}/accept', [AgentOfferController::class, 'accept']);
         Route::post('offers/{assignment}/decline', [AgentOfferController::class, 'decline']);
+        // assessor cadastra cliente (dados pessoais) e o processo já fica com ele
+        Route::get('clients/form', [AgentClientController::class, 'form']);
+        Route::post('clients', [AgentClientController::class, 'store']);
         Route::get('cases', [AgentCaseController::class, 'index']);
         Route::post('cases/{case}/archive', [AgentCaseController::class, 'archive']);
         Route::delete('cases/{case}/archive', [AgentCaseController::class, 'unarchive']);
