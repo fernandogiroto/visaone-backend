@@ -44,6 +44,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('client/case', [ClientCaseController::class, 'show']);
         Route::get('client/cases', [ClientCaseController::class, 'index']);
         Route::post('client/cases', [ClientCaseController::class, 'store']);
+        // o cliente confirma que recebeu o documento final: conclui o processo
+        Route::post('cases/{case}/receipt', [App\Http\Controllers\Api\CaseReceiptController::class, 'store']);
         Route::post('cases/{case}/steps/{number}/submit', [CaseStepController::class, 'submit'])->whereNumber('number');
         // rascunho: grava o que já foi preenchido sem enviar para análise
         Route::post('cases/{case}/steps/{number}/save', [CaseStepController::class, 'save'])->whereNumber('number');

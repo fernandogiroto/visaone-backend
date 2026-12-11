@@ -205,7 +205,7 @@ return [
                     ['label' => 'Observações', 'fields' => ['observations']],
                 ],
                 'title' => 'Entrega do Documento',
-                'description' => 'Revise suas respostas e confirme a declaração de veracidade. Após aprovação desta etapa, o processo é concluído.',
+                'description' => 'Revise suas respostas e confirme a declaração de veracidade. Depois da aprovação, quando receber o documento em mãos, confirme o recebimento aqui para concluir o processo.',
                 'fields' => [
                     ['key' => 'observations', 'label' => 'Observações para o agente', 'type' => 'textarea', 'required' => false],
                     ['key' => 'truthfulness_declaration', 'label' => 'Declaro que todas as informações são verdadeiras', 'type' => 'boolean', 'required' => true],

@@ -46,6 +46,9 @@ class CasePresenter
             'accepted_at' => optional($case->accepted_at)->toIso8601String(),
             'completed_at' => optional($case->completed_at)->toIso8601String(),
             'archived_at' => optional($case->archived_at)->toIso8601String(),
+            // confirmação do cliente de que recebeu o documento final (e a foto/PDF, se enviou)
+            'received_at' => optional($case->received_at)->toDateString(),
+            'final_document' => $this->finalDocument($case),
             'agent' => $case->agent ? $this->agent($case->agent) : null,
             // etapas que o cliente enviou e esperam a análise do assessor
             'awaiting_review' => $case->steps()
@@ -60,6 +63,20 @@ class CasePresenter
                 ->values()
                 ->all(),
         ];
+    }
+
+    /** Foto/PDF do documento final que o cliente anexou ao confirmar o recebimento. */
+    private function finalDocument(ImmigrationCase $case): ?array
+    {
+        $doc = $case->documents()->where('document_key', 'final_document')->latest()->first();
+
+        return $doc ? [
+            'id' => $doc->id,
+            'name' => $doc->original_name,
+            'size' => $doc->size,
+            'uploaded_at' => optional($doc->created_at)->toIso8601String(),
+            'url' => route('cases.documents.download', ['case' => $case->uuid, 'document' => $doc->id]),
+        ] : null;
     }
 
     /** Perfil resumido do agente (sem dados sensíveis). */

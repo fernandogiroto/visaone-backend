@@ -16,18 +16,21 @@ class ImmigrationCase extends Model
     public const STATUS_DRAFT = 'draft';
     public const STATUS_WAITING_AGENT = 'aguardando_agente';
     public const STATUS_IN_PROGRESS = 'em_andamento';
+    // etapas todas aprovadas; falta o cliente confirmar que recebeu o documento final
+    public const STATUS_AWAITING_RECEIPT = 'aguardando_recebimento';
     public const STATUS_COMPLETED = 'concluido';
     public const STATUS_NO_AGENT = 'sem_agente';
 
     protected $fillable = [
         'uuid', 'user_id', 'agent_id', 'first_name', 'last_name', 'visa_type',
         'origin_country', 'destination_country', 'status', 'current_step',
-        'accepted_at', 'completed_at', 'archived_at',
+        'accepted_at', 'completed_at', 'received_at', 'archived_at',
     ];
 
     protected $casts = [
         'accepted_at' => 'datetime',
         'completed_at' => 'datetime',
+        'received_at' => 'date',
         'archived_at' => 'datetime',
         'current_step' => 'integer',
     ];

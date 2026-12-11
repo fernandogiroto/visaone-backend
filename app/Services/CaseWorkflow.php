@@ -9,6 +9,7 @@ use App\Models\ImmigrationCase;
 use App\Models\User;
 use App\Notifications\CaseAcceptedByAgent;
 use App\Notifications\CaseOfferedToAgent;
+use App\Notifications\ReceiptConfirmed;
 use App\Notifications\StepReviewed;
 use App\Notifications\StepSubmitted;
 use Illuminate\Http\UploadedFile;
@@ -246,7 +247,8 @@ class CaseWorkflow
                 $total = $this->catalog->stepCount($case->visa_type);
 
                 if ($number >= $total) {
-                    $case->update(['status' => ImmigrationCase::STATUS_COMPLETED, 'completed_at' => now(), 'current_step' => $total]);
+                    // última etapa aprovada: agora o cliente confirma quando receber o documento em mãos
+                    $case->update(['status' => ImmigrationCase::STATUS_AWAITING_RECEIPT, 'current_step' => $total]);
                 } else {
                     $case->update(['current_step' => $number + 1]);
                 }
@@ -258,6 +260,28 @@ class CaseWorkflow
 
             return $caseStep->fresh();
         });
+    }
+
+    /**
+     * O cliente confirma que recebeu o documento final: o processo é concluído.
+     * A foto/PDF do documento (opcional) fica na última etapa, como "final_document".
+     */
+    public function confirmReceipt(ImmigrationCase $case, User $client, string $receivedAt, ?UploadedFile $file): void
+    {
+        DB::transaction(function () use ($case, $client, $receivedAt, $file) {
+            if ($file) {
+                $last = $case->steps()->orderByDesc('number')->firstOrFail();
+                $this->storeDocument($case, $last, 'final_document', $file, $client);
+            }
+
+            $case->update([
+                'status' => ImmigrationCase::STATUS_COMPLETED,
+                'completed_at' => now(),
+                'received_at' => $receivedAt,
+            ]);
+        });
+
+        $case->agent?->notify(new ReceiptConfirmed($case));
     }
 
     private function storeDocument(ImmigrationCase $case, CaseStep $caseStep, string $key, UploadedFile $file, User $by): CaseDocument
