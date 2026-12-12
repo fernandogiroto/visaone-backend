@@ -15,6 +15,7 @@ class StepSubmitted extends Notification
         public ImmigrationCase $case,
         public int $number,
         public string $stepTitle,
+        public bool $updated = false,
     ) {
     }
 
@@ -27,8 +28,12 @@ class StepSubmitted extends Notification
     {
         return [
             'type' => 'step_submitted',
-            'title' => "Etapa {$this->number} enviada para análise",
-            'message' => "{$this->case->first_name} enviou a etapa \"{$this->stepTitle}\".",
+            'title' => $this->updated
+                ? "Etapa {$this->number}: envio atualizado"
+                : "Etapa {$this->number} enviada para análise",
+            'message' => $this->updated
+                ? "{$this->case->first_name} alterou o envio da etapa \"{$this->stepTitle}\". Vale o envio mais recente."
+                : "{$this->case->first_name} enviou a etapa \"{$this->stepTitle}\".",
             'case_uuid' => $this->case->uuid,
             'step' => $this->number,
         ];

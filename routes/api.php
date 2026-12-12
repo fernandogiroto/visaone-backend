@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CaseController;
 use App\Http\Controllers\Api\CaseMessageController;
 use App\Http\Controllers\Api\CaseStepController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\VisaController;
 use App\Http\Controllers\Api\ClientCaseController;
 use App\Http\Controllers\Api\IntakeController;
 use App\Http\Controllers\Api\NotificationController;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 Route::get('catalog', CatalogController::class);
+Route::get('visas', VisaController::class);
 Route::post('intake', [IntakeController::class, 'store']);
 Route::post('intake/{case}/register', [IntakeController::class, 'register'])->middleware('throttle:10,1');
 Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');

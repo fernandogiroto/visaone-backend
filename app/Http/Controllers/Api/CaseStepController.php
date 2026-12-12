@@ -91,7 +91,21 @@ class CaseStepController extends Controller
         $data = $request->validate([
             'decision' => ['required', 'in:approve,reject'],
             'reason' => ['required_if:decision,reject', 'nullable', 'string', 'min:10', 'max:2000'],
+            // versão do envio que o assessor estava vendo (submitted_at); se o cliente atualizou depois, recusa
+            'version' => ['nullable', 'string'],
         ]);
+
+        if (! empty($data['version'])) {
+            $current = $case->steps()->where('number', $number)->value('submitted_at');
+            $currentIso = $current ? \Illuminate\Support\Carbon::parse($current)->toIso8601String() : null;
+            if ($currentIso && \Illuminate\Support\Carbon::parse($data['version'])->notEqualTo(\Illuminate\Support\Carbon::parse($currentIso))) {
+                return response()->json([
+                    'message' => 'O cliente atualizou este envio enquanto você revisava. Confira as alterações antes de decidir.',
+                    'code' => 'step_updated',
+                    ...$presenter->full($case->fresh()),
+                ], 409);
+            }
+        }
 
         $reviewed = $workflow->reviewStep(
             $case,
@@ -119,7 +133,7 @@ class CaseStepController extends Controller
     {
         abort_unless($case->user_id === $request->user()->id, 403, 'Este processo não pertence a você.');
 
-        $step = $catalog->step($case->visa_type, $number);
+        $step = $catalog->stepForCase($case, $number);
         abort_if($step === null, 404, 'Etapa inexistente.');
         abort_unless(
             in_array($step['key'] ?? null, config('visaone.document_ai.steps', []), true),

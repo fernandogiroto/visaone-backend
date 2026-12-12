@@ -56,6 +56,11 @@ class ClientCaseController extends Controller
         ]);
 
         abort_unless($catalog->isVisaTypeEnabled($data['visa_type']), 422, 'Este tipo de processo ainda não está disponível.');
+        abort_unless(
+            $catalog->supportsRoute($data['visa_type'], $data['origin_country'], $data['destination_country']),
+            422,
+            'Este processo ainda não está disponível para a combinação de países escolhida.',
+        );
 
         $case = ImmigrationCase::create([
             'first_name' => $user->name,

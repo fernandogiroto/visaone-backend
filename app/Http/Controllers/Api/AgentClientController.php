@@ -61,8 +61,7 @@ class AgentClientController extends Controller
         if (! $catalog->isVisaTypeEnabled($base['visa_type'])) {
             throw ValidationException::withMessages(['visa_type' => ['Este processo ainda não está disponível.']]);
         }
-        if (! in_array($base['origin_country'], config("processes.{$base['visa_type']}.origin_countries", []), true)
-            || ! in_array($base['destination_country'], config("processes.{$base['visa_type']}.destination_countries", []), true)) {
+        if (! $catalog->supportsRoute($base['visa_type'], $base['origin_country'], $base['destination_country'])) {
             throw ValidationException::withMessages(['destination_country' => ['Esta rota ainda não está disponível para o processo.']]);
         }
 

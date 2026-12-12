@@ -41,10 +41,7 @@ class IntakeController extends Controller
             ]);
         }
 
-        $origins = config("processes.{$data['visa_type']}.origin_countries", []);
-        $destinations = config("processes.{$data['visa_type']}.destination_countries", []);
-
-        if (! in_array($data['origin_country'], $origins, true) || ! in_array($data['destination_country'], $destinations, true)) {
+        if (! $catalog->supportsRoute($data['visa_type'], $data['origin_country'], $data['destination_country'])) {
             throw ValidationException::withMessages([
                 'destination_country' => ['Este processo ainda não está disponível para a combinação de países escolhida.'],
             ]);

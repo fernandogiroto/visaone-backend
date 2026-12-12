@@ -140,6 +140,8 @@ class CaseWorkflow
 
     /**
      * Cliente envia (ou reenvia, após rejeição) a etapa atual.
+     * Enquanto ela está em análise, o cliente ainda pode alterar e atualizar o envio:
+     * os dados novos substituem os anteriores (vale sempre o último envio).
      *
      * @param  array<string, mixed>  $data
      * @param  array<string, UploadedFile>  $files
@@ -156,13 +158,16 @@ class CaseWorkflow
 
         $caseStep = $case->steps()->where('number', $number)->firstOrFail();
 
-        if (! in_array($caseStep->status, [CaseStep::PENDING, CaseStep::REJECTED, CaseStep::PARTIAL], true)) {
+        if (! in_array($caseStep->status, [CaseStep::PENDING, CaseStep::REJECTED, CaseStep::PARTIAL, CaseStep::SUBMITTED], true)) {
             throw ValidationException::withMessages([
-                'step' => ['Esta etapa já foi enviada e aguarda análise do assessor.'],
+                'step' => ['Esta etapa já foi analisada e não pode mais ser alterada.'],
             ]);
         }
 
-        return DB::transaction(function () use ($case, $caseStep, $step, $data, $files, $by, $number) {
+        // já estava em análise: é uma atualização do envio
+        $updated = $caseStep->status === CaseStep::SUBMITTED;
+
+        return DB::transaction(function () use ($case, $caseStep, $step, $data, $files, $by, $number, $updated) {
             $caseStep->update([
                 'status' => CaseStep::SUBMITTED,
                 'data' => $data,
@@ -175,7 +180,7 @@ class CaseWorkflow
             }
 
             if ($case->agent) {
-                $case->agent->notify(new StepSubmitted($case, $number, $step['title']));
+                $case->agent->notify(new StepSubmitted($case, $number, $step['title'], $updated));
             }
 
             return $caseStep->fresh();
@@ -224,7 +229,7 @@ class CaseWorkflow
             ]);
         }
 
-        $step = $this->catalog->step($case->visa_type, $number);
+        $step = $this->catalog->stepForCase($case, $number);
 
         // Aprovar com campos/documentos obrigatórios faltando: aprova o que foi enviado,
         // mas a etapa continua aberta (parcial) e a próxima só é liberada quando estiver completa.

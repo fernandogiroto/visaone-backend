@@ -38,6 +38,8 @@ class CasePresenter
             'full_name' => trim("{$case->first_name} {$case->last_name}"),
             'visa_type' => $case->visa_type,
             'visa_label' => config("processes.visa_types.{$case->visa_type}.label"),
+            // modelo de tela do processo (ex.: study) e seus números
+            'layout' => $this->catalog->layout($case->visa_type),
             'origin_country' => $case->origin_country,
             'destination_country' => $case->destination_country,
             'status' => $case->status,
@@ -119,7 +121,7 @@ class CasePresenter
     {
         $caseSteps = $case->steps()->with('documents')->get()->keyBy('number');
 
-        return collect($this->catalog->steps($case->visa_type))
+        return collect($this->catalog->stepsForCase($case))
             ->map(function (array $definition, int $index) use ($caseSteps, $case) {
                 $number = $index + 1;
                 /** @var CaseStep|null $step */

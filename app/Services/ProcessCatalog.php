@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\ImmigrationCase;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
@@ -13,7 +15,14 @@ class ProcessCatalog
     public function visaTypes(): array
     {
         return collect(config('processes.visa_types'))
-            ->map(fn (array $v, string $key) => ['key' => $key, 'label' => $v['label'], 'enabled' => $v['enabled']])
+            ->map(fn (array $v, string $key) => [
+                'key' => $key,
+                'label' => $v['label'],
+                'enabled' => $v['enabled'],
+                // de onde e para onde o processo vale (vazio = ainda não definido)
+                'origin_countries' => config("processes.{$key}.origin_countries", []),
+                'destination_countries' => config("processes.{$key}.destination_countries", []),
+            ])
             ->values()
             ->all();
     }
@@ -29,6 +38,77 @@ class ProcessCatalog
     public function isVisaTypeEnabled(string $visaType): bool
     {
         return (bool) config("processes.visa_types.{$visaType}.enabled");
+    }
+
+    /** O processo vale para quem sai de $origin e vai para $destination? */
+    public function supportsRoute(string $visaType, string $origin, string $destination): bool
+    {
+        return in_array($origin, config("processes.{$visaType}.origin_countries", []), true)
+            && in_array($destination, config("processes.{$visaType}.destination_countries", []), true);
+    }
+
+    /** Modelo de tela do processo e os números que ela usa (null = tela padrão). */
+    public function layout(string $visaType): ?array
+    {
+        $name = config("processes.{$visaType}.layout");
+
+        return $name ? ['name' => $name, 'rules' => config("processes.{$visaType}.rules", [])] : null;
+    }
+
+    /**
+     * Etapas ajustadas a um caso: rótulos do país de origem (by_origin) e
+     * obrigatórios que dependem da situação do cliente (required_when).
+     */
+    public function stepsForCase(ImmigrationCase $case): array
+    {
+        $conditions = $this->conditions($case);
+
+        $resolve = function (array $item) use ($case, $conditions): array {
+            $item = array_merge($item, $item['by_origin'][$case->origin_country] ?? []);
+            if (isset($item['required_when'])) {
+                $item['required'] = $conditions[$item['required_when']];
+            }
+
+            return Arr::except($item, ['by_origin', 'required_when']);
+        };
+
+        return array_map(fn (array $step) => [
+            ...$step,
+            'fields' => array_map($resolve, $step['fields'] ?? []),
+            'documents' => array_map($resolve, $step['documents'] ?? []),
+        ], $this->steps($case->visa_type));
+    }
+
+    public function stepForCase(ImmigrationCase $case, int $number): ?array
+    {
+        $step = $this->stepsForCase($case)[$number - 1] ?? null;
+
+        return $step ? $step + ['number' => $number] : null;
+    }
+
+    /**
+     * Situações usadas em required_when, calculadas com o que o cliente já salvou.
+     * Sem as datas preenchidas, a situação é falsa (nada extra é exigido).
+     *
+     * @return array<string,bool>
+     */
+    private function conditions(ImmigrationCase $case): array
+    {
+        $data = $case->steps()->get()->reduce(fn (array $all, $step) => [...$all, ...(array) ($step->data ?? [])], []);
+        $date = fn (string $key) => empty($data[$key]) ? null : Carbon::parse($data[$key])->startOfDay();
+
+        [$birth, $start, $end] = [$date('birth_date'), $date('stay_start'), $date('stay_end')];
+        $limit = config("processes.{$case->visa_type}.rules.long_stay_days", 180);
+
+        $longStay = $start && $end && $start->diffInDays($end) > $limit;
+        // a idade que conta é a do dia da viagem; sem a data, a de hoje
+        $minor = $birth && $birth->copy()->addYears(18)->gt($start ?? now());
+
+        return [
+            'minor' => $minor,
+            'long_stay' => $longStay,
+            'long_stay_adult' => $longStay && ! $minor,
+        ];
     }
 
     /** Etapas de um processo (visa_type). */

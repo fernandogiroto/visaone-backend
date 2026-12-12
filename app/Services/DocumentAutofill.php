@@ -105,8 +105,9 @@ class DocumentAutofill
     private function systemPrompt(): string
     {
         return <<<'TXT'
-        Você lê documentos pessoais brasileiros (RG, CNH, passaporte, CPF, certidões, comprovantes de endereço)
-        e extrai dados para pré-preencher um formulário de processo de cidadania. O cliente vai conferir
+        Você lê documentos pessoais do Brasil, Argentina, Colômbia e Venezuela (passaporte, RG, CNH, CPF, DNI,
+        cédula, certidões, comprovantes de endereço)
+        e extrai dados para pré-preencher um formulário de processo de imigração (cidadania ou visto). O cliente vai conferir
         tudo antes de enviar.
 
         Regras:
@@ -114,7 +115,7 @@ class DocumentAutofill
         - Se um campo não aparece no documento, devolva string vazia "". Nunca invente nem deduza valores.
         - Datas sempre no formato AAAA-MM-DD.
         - Campos com opções: use exatamente uma das opções listadas na descrição do campo, ou "" se o documento não indicar.
-        - UF: sigla de duas letras (ex.: SP).
+        - Estado do Brasil (UF): sigla de duas letras (ex.: SP).
         TXT;
     }
 
