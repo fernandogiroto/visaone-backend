@@ -36,6 +36,8 @@ return [
         ['code' => 'AR', 'label' => 'Argentina', 'enabled' => true],
         ['code' => 'CO', 'label' => 'Colômbia', 'enabled' => true],
         ['code' => 'VE', 'label' => 'Venezuela', 'enabled' => true],
+        ['code' => 'US', 'label' => 'Estados Unidos', 'enabled' => false],
+        ['code' => 'MX', 'label' => 'México', 'enabled' => false],
     ],
 
     /*
