@@ -16,7 +16,8 @@ class TemporaryPasswordCreated extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        // desligado até SEND_EMAILS=true (config/visaone.php)
+        return config('visaone.send_emails') ? ['mail'] : [];
     }
 
     public function toMail(object $notifiable): MailMessage

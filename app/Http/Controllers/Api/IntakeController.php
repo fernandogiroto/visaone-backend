@@ -76,8 +76,7 @@ class IntakeController extends Controller
                 'phone' => $data['phone'] ?? null,
                 'password' => $temporaryPassword,
                 'role' => User::ROLE_CLIENT,
-                // Entra direto com a senha temporária gerada; ela também vai por e-mail
-                // para acessos futuros pela tela de login.
+                // Entra direto, sem trocar a senha inicial.
                 'must_change_password' => false,
             ]);
 
@@ -94,12 +93,11 @@ class IntakeController extends Controller
 
         $user->notify(new TemporaryPasswordCreated($temporaryPassword));
 
-        // Já entra direto no painel. A senha temporária também vai por e-mail,
-        // e o sistema pede a troca dela no primeiro acesso.
+        // Já entra direto no painel.
         $token = $user->createToken('painel')->plainTextToken;
 
         return response()->json([
-            'message' => 'Conta criada. Enviamos uma senha temporária para o seu e-mail.',
+            'message' => 'Conta criada.',
             'token' => $token,
             'user' => [
                 'id' => $user->id,

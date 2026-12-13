@@ -62,6 +62,9 @@ class AgentCreatesClientTest extends TestCase
         Sanctum::actingAs(User::where('email', 'joana@example.com')->firstOrFail());
         $this->getJson("/api/cases/{$uuid}")->assertOk()->assertJsonPath('case.agent.id', $agent->id);
 
+        // nenhum e-mail sai enquanto SEND_EMAILS estiver desligado
+        $this->assertCount(0, app('mailer')->getSymfonyTransport()->messages());
+
         // o caso aparece na lista do assessor
         Sanctum::actingAs($agent);
         $this->getJson('/api/agent/cases')->assertOk()->assertJsonPath('items.0.uuid', $uuid);

@@ -23,6 +23,13 @@ return [
     'new_user_password' => env('NEW_USER_PASSWORD', '12345678'),
 
     /*
+     | Envio de e-mails aos clientes (hoje, só o da senha inicial). Desligado por enquanto.
+     | Para ligar: SEND_EMAILS=true e um servidor de e-mail configurado (MAIL_*).
+     | Só use senha aleatória com isto ligado: sem o e-mail, o cliente não a recebe.
+     */
+    'send_emails' => (bool) env('SEND_EMAILS', false),
+
+    /*
      | Análise de documento com IA (Claude) para pré-preencher o formulário de uma etapa.
      | Por enquanto só na etapa "Dados pessoais". Precisa de ANTHROPIC_API_KEY no .env.
      */
